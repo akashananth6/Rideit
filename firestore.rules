@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRideType(val) {
+      return val is string && val in ['ROAD', 'GRAVEL', 'MTB', 'INDOOR', 'COMMUTE'];
+    }
+
+    function isValidWeather(val) {
+      return val is string && val in ['SUNNY', 'CLOUDY', 'WINDY', 'RAINY', 'COLD', 'HOT', 'INDOOR'];
+    }
+
+    function isValidSurface(val) {
+      return val is string && val in ['PAVED', 'GRAVEL', 'TRAIL', 'MIXED', 'TRAINER'];
+    }
+
+    function isValidCycleRide(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        isValidRideType(data.rideType) &&
+        data.rideDateEpochMs is int && data.rideDateEpochMs > 0 &&
+        data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 1500 &&
+        data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 2880 &&
+        data.avgSpeedKmh is number && data.avgSpeedKmh >= 0 && data.avgSpeedKmh <= 120 &&
+        (!('maxSpeedKmh' in data) || (data.maxSpeedKmh is number && data.maxSpeedKmh >= 0 && data.maxSpeedKmh <= 160)) &&
+        data.elevationGainM is int && data.elevationGainM >= 0 && data.elevationGainM <= 30000 &&
+        data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 25000 &&
+        (!('avgHeartRateBpm' in data) || (data.avgHeartRateBpm is int && data.avgHeartRateBpm >= 0 && data.avgHeartRateBpm <= 250)) &&
+        (!('maxHeartRateBpm' in data) || (data.maxHeartRateBpm is int && data.maxHeartRateBpm >= 0 && data.maxHeartRateBpm <= 260)) &&
+        (!('avgCadenceRpm' in data) || (data.avgCadenceRpm is int && data.avgCadenceRpm >= 0 && data.avgCadenceRpm <= 200)) &&
+        (!('avgPowerWatts' in data) || (data.avgPowerWatts is int && data.avgPowerWatts >= 0 && data.avgPowerWatts <= 2500)) &&
+        data.effortRating is int && data.effortRating >= 1 && data.effortRating <= 10 &&
+        isValidWeather(data.weather) &&
+        isValidSurface(data.surface) &&
+        (!('bikeName' in data) || (data.bikeName is string && data.bikeName.size() <= 60)) &&
+        (!('routeNotes' in data) || (data.routeNotes is string && data.routeNotes.size() <= 1000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRiderGoals(data, userId) {
+      return data.userId == userId &&
+        data.weeklyDistanceGoalKm is number && data.weeklyDistanceGoalKm >= 1 && data.weeklyDistanceGoalKm <= 2000 &&
+        data.monthlyDistanceGoalKm is number && data.monthlyDistanceGoalKm >= 1 && data.monthlyDistanceGoalKm <= 10000 &&
+        data.weeklyElevationGoalM is int && data.weeklyElevationGoalM >= 0 && data.weeklyElevationGoalM <= 50000 &&
+        data.weeklyRidesGoal is int && data.weeklyRidesGoal >= 1 && data.weeklyRidesGoal <= 30 &&
+        data.useMetricUnits is bool &&
+        (!('riderWeightKg' in data) || (data.riderWeightKg is number && data.riderWeightKg >= 20 && data.riderWeightKg <= 250)) &&
+        (!('defaultBikeName' in data) || (data.defaultBikeName is string && data.defaultBikeName.size() <= 60)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/rides/{rideId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(rideId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(rideId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'rideType', 'rideDateEpochMs', 'distanceKm',
+          'durationMinutes', 'avgSpeedKmh', 'elevationGainM', 'caloriesBurned',
+          'effortRating', 'weather', 'surface', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'rideType', 'rideDateEpochMs', 'distanceKm',
+          'durationMinutes', 'avgSpeedKmh', 'maxSpeedKmh', 'elevationGainM',
+          'caloriesBurned', 'avgHeartRateBpm', 'maxHeartRateBpm', 'avgCadenceRpm',
+          'avgPowerWatts', 'effortRating', 'weather', 'surface', 'bikeName',
+          'routeNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCycleRide(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(rideId) &&
+        isValidCycleRide(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'rideType', 'rideDateEpochMs', 'distanceKm', 'durationMinutes',
+          'avgSpeedKmh', 'maxSpeedKmh', 'elevationGainM', 'caloriesBurned',
+          'avgHeartRateBpm', 'maxHeartRateBpm', 'avgCadenceRpm', 'avgPowerWatts',
+          'effortRating', 'weather', 'surface', 'bikeName', 'routeNotes', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(rideId);
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(goalId) && goalId == 'targets';
+
+      allow create: if isOwner(userId) &&
+        isValidId(goalId) &&
+        goalId == 'targets' &&
+        incoming().keys().hasAll([
+          'userId', 'weeklyDistanceGoalKm', 'monthlyDistanceGoalKm',
+          'weeklyElevationGoalM', 'weeklyRidesGoal', 'useMetricUnits',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'weeklyDistanceGoalKm', 'monthlyDistanceGoalKm',
+          'weeklyElevationGoalM', 'weeklyRidesGoal', 'useMetricUnits',
+          'riderWeightKg', 'defaultBikeName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidRiderGoals(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(goalId) &&
+        goalId == 'targets' &&
+        isValidRiderGoals(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'weeklyDistanceGoalKm', 'monthlyDistanceGoalKm',
+          'weeklyElevationGoalM', 'weeklyRidesGoal', 'useMetricUnits',
+          'riderWeightKg', 'defaultBikeName', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(goalId) && goalId == 'targets';
+    }
+  }
+}

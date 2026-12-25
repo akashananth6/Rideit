@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "CycleRide": {
+      "title": "CycleRide",
+      "description": "A logged cycling session containing distance, duration, speed, elevation, biometric, equipment, weather, and effort metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the rider owning this ride."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable name of the ride (1-80 characters)."
+        },
+        "rideType": {
+          "type": "string",
+          "enum": ["ROAD", "GRAVEL", "MTB", "INDOOR", "COMMUTE"],
+          "description": "Cycling discipline category."
+        },
+        "rideDateEpochMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds of when the ride took place."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Total ride distance stored canonically in kilometers."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Total moving ride duration in minutes."
+        },
+        "avgSpeedKmh": {
+          "type": "number",
+          "description": "Average speed in km/h."
+        },
+        "maxSpeedKmh": {
+          "type": "number",
+          "description": "Optional maximum recorded speed in km/h."
+        },
+        "elevationGainM": {
+          "type": "integer",
+          "description": "Total elevation gain stored canonically in meters."
+        },
+        "caloriesBurned": {
+          "type": "integer",
+          "description": "Estimated or measured calories burned (kcal)."
+        },
+        "avgHeartRateBpm": {
+          "type": "integer",
+          "description": "Optional average heart rate in beats per minute."
+        },
+        "maxHeartRateBpm": {
+          "type": "integer",
+          "description": "Optional maximum heart rate in beats per minute."
+        },
+        "avgCadenceRpm": {
+          "type": "integer",
+          "description": "Optional average pedaling cadence in RPM."
+        },
+        "avgPowerWatts": {
+          "type": "integer",
+          "description": "Optional average power output in watts."
+        },
+        "effortRating": {
+          "type": "integer",
+          "description": "Rate of Perceived Exertion from 1 (Easy) to 10 (All-Out)."
+        },
+        "weather": {
+          "type": "string",
+          "enum": ["SUNNY", "CLOUDY", "WINDY", "RAINY", "COLD", "HOT", "INDOOR"],
+          "description": "Weather condition during the ride."
+        },
+        "surface": {
+          "type": "string",
+          "enum": ["PAVED", "GRAVEL", "TRAIL", "MIXED", "TRAINER"],
+          "description": "Primary road or trail surface type."
+        },
+        "bikeName": {
+          "type": "string",
+          "description": "Optional bicycle name or model used on the ride."
+        },
+        "routeNotes": {
+          "type": "string",
+          "description": "Optional route description, climb notes, or reflections."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() when last modified."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "rideType",
+        "rideDateEpochMs",
+        "distanceKm",
+        "durationMinutes",
+        "avgSpeedKmh",
+        "elevationGainM",
+        "caloriesBurned",
+        "effortRating",
+        "weather",
+        "surface",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RiderGoals": {
+      "title": "RiderGoals",
+      "description": "Per-user weekly and monthly cycling targets, unit preference, and default equipment settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this preferences document."
+        },
+        "weeklyDistanceGoalKm": {
+          "type": "number",
+          "description": "Weekly distance target stored canonically in kilometers."
+        },
+        "monthlyDistanceGoalKm": {
+          "type": "number",
+          "description": "Monthly distance target stored canonically in kilometers."
+        },
+        "weeklyElevationGoalM": {
+          "type": "integer",
+          "description": "Weekly elevation gain target in meters."
+        },
+        "weeklyRidesGoal": {
+          "type": "integer",
+          "description": "Target number of rides per week."
+        },
+        "useMetricUnits": {
+          "type": "boolean",
+          "description": "True for km/m, false for miles/feet."
+        },
+        "riderWeightKg": {
+          "type": "number",
+          "description": "Optional rider body weight in kg for calorie estimation."
+        },
+        "defaultBikeName": {
+          "type": "string",
+          "description": "Optional default bike name pre-filled in new rides."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() when last modified."
+        }
+      },
+      "required": [
+        "userId",
+        "weeklyDistanceGoalKm",
+        "monthlyDistanceGoalKm",
+        "weeklyElevationGoalM",
+        "weeklyRidesGoal",
+        "useMetricUnits",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/CycleRide" },
+      "description": "Individual logged cycle rides scoped strictly to the owning user."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/RiderGoals" },
+      "description": "User cycling targets and display preferences (canonical document ID: targets)."
+    }
+  }
+}

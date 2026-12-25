@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Rideit</string>
+    <string name="tagline">Precision cycling telemetry and progress dashboard</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_history">History</string>
+    <string name="log_ride">Log Ride</string>
+    <string name="edit_ride">Edit Ride</string>
+    <string name="save_ride">Save Ride</string>
+    <string name="delete_ride">Delete Ride</string>
+    <string name="goals_settings">Goals &amp; Units</string>
+    <string name="sign_out">Sign out</string>
+    <string name="empty_rides_title">No rides logged yet</string>
+    <string name="empty_rides_subtitle">Record your first cycle ride to unlock distance gauges, speed trends, and personal bests.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="cd_hero_banner">Road cyclist riding up a mountain pass at dawn</string>
+    <string name="cd_empty_illustration">Minimalist road bike illustration with elevation contour lines</string>
+    <string name="cd_goals_button">Open goals and unit settings</string>
+    <string name="cd_log_ride">Log a new cycle ride</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_edit">Edit ride</string>
+    <string name="cd_delete">Delete ride</string>
+</resources>

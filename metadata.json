@@ -1,0 +1,6 @@
+{
+  "name": "Rideit",
+  "description": "A cycling ride tracker and performance dashboard to log rides and monitor progress over time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
